@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Folio — Minimal Notes</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 h-full overflow-hidden selection:bg-zinc-900/10 dark:selection:bg-zinc-100/20">
+
+  <div id="app" class="flex h-full w-full overflow-hidden relative">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/25 backdrop-blur-[1px] z-30 hidden md:hidden"></div>
+
+    <!-- LEFT SIDEBAR (Unified Minimal Navigation + Notes List) -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-80 max-w-[85vw] shrink-0 bg-stone-50/95 dark:bg-zinc-900/95 border-r border-zinc-200/75 dark:border-zinc-800/80 flex flex-col transform -translate-x-full md:translate-x-0 transition-all duration-200 ease-out">
+
+      <!-- Minimal Top Bar -->
+      <div class="px-4 h-12 flex items-center justify-between border-b border-zinc-200/60 dark:border-zinc-800/70 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-zinc-900 dark:bg-zinc-100"></span>
+          <h1 class="text-sm font-semibold tracking-tight">Folio</h1>
+          <span id="visibleCountBadge" class="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums">0</span>
+        </div>
+
+        <div class="flex items-center gap-0.5">
+          <button id="newNoteBtn" type="button" title="New note (Alt+N)" class="p-1.5 rounded-lg text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition">
+            <i data-lucide="square-pen" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Templates Menu -->
+          <div class="relative">
+            <button id="templateMenuBtn" type="button" title="New from template" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition">
+              <i data-lucide="layout-template" class="w-4 h-4"></i>
+            </button>
+            <div id="templateDropdown" class="hidden absolute right-0 mt-1.5 w-48 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-lg py-1 z-50 text-xs">
+              <div class="px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400">Templates</div>
+              <button type="button" data-template="meeting" class="w-full text-left px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 text-zinc-700 dark:text-zinc-200">
+                <i data-lucide="users" class="w-3.5 h-3.5 text-zinc-400"></i> Meeting Notes
+              </button>
+              <button type="button" data-template="daily" class="w-full text-left px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 text-zinc-700 dark:text-zinc-200">
+                <i data-lucide="sun" class="w-3.5 h-3.5 text-zinc-400"></i> Daily Plan
+              </button>
+              <button type="button" data-template="project" class="w-full text-left px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 text-zinc-700 dark:text-zinc-200">
+                <i data-lucide="briefcase" class="w-3.5 h-3.5 text-zinc-400"></i> Project Brief
+              </button>
+              <button type="button" data-template="checklist" class="w-full text-left px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 text-zinc-700 dark:text-zinc-200">
+                <i data-lucide="check-square" class="w-3.5 h-3.5 text-zinc-400"></i> Quick Checklist
+              </button>
+            </div>
+          </div>
+
+          <button id="themeToggleBtn" type="button" title="Toggle theme" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+
+          <button id="closeSidebarBtn" type="button" title="Close sidebar" class="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 md:hidden">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search + Minimal Filter Row -->
+      <div class="px-3 pt-3 pb-2 space-y-2 shrink-0">
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="Search notes..." class="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg bg-zinc-200/55 dark:bg-zinc-800/70 text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 border border-transparent focus:border-zinc-300 dark:focus:border-zinc-700 focus:bg-white dark:focus:bg-zinc-900 outline-none transition" />
+          <button id="clearSearchBtn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+            <i data-lucide="x" class="w-3 h-3"></i>
+          </button>
+        </div>
+
+        <!-- View & Sort Compact Row -->
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1 min-w-0 flex-1">
+            <select id="viewSelect" aria-label="Filter notes" class="w-full py-1 px-2 text-xs font-medium rounded-md bg-transparent hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 outline-none cursor-pointer truncate"></select>
+          </div>
+          <div class="flex items-center gap-0.5 shrink-0">
+            <button id="toggleFiltersBtn" type="button" title="Folders &amp; Tags" class="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70 transition">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            </button>
+            <select id="sortSelect" aria-label="Sort notes" class="py-1 px-1.5 text-[11px] rounded-md bg-transparent hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70 text-zinc-500 dark:text-zinc-400 outline-none cursor-pointer">
+              <option value="updated">Recent</option>
+              <option value="created">Created</option>
+              <option value="title">A–Z</option>
+              <option value="words">Length</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Collapsible Folders & Tags Drawer -->
+        <div id="filtersDrawer" class="hidden pt-2 pb-1 border-t border-zinc-200/70 dark:border-zinc-800/80 space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between mb-1 px-1">
+              <span class="text-[10px] font-medium uppercase tracking-wider text-zinc-400">Folders</span>
+              <button id="addFolderBtn" type="button" title="New folder" class="text-[11px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center gap-0.5 transition">
+                <i data-lucide="plus" class="w-3 h-3"></i> New
+              </button>
+            </div>
+            <div id="foldersNav" class="space-y-0.5"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1 px-1">
+              <span class="text-[10px] font-medium uppercase tracking-wider text-zinc-400">Tags</span>
+              <button id="clearTagFilterBtn" type="button" class="hidden text-[11px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 underline">Clear</button>
+            </div>
+            <div id="tagsNav" class="flex flex-wrap gap-1 px-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Active Tag Pill / Empty Trash Bar -->
+        <div id="activeFilterBar" class="hidden flex items-center justify-between gap-2 px-1 pt-0.5">
+          <span id="activeTagLabel" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate"></span>
+          <button id="emptyTrashBtn" type="button" class="hidden text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:underline shrink-0">Empty Trash</button>
+        </div>
+      </div>
+
+      <!-- Minimal Notes List -->
+      <div id="notesList" class="flex-1 overflow-y-auto px-2 pb-3 space-y-0.5"></div>
+
+      <!-- Minimal Footer -->
+      <div class="px-3 py-2 border-t border-zinc-200/60 dark:border-zinc-800/70 flex items-center justify-between text-[11px] text-zinc-400 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="exportBackupBtn" type="button" class="hover:text-zinc-700 dark:hover:text-zinc-200 transition">Backup</button>
+          <span>·</span>
+          <button id="importBackupBtn" type="button" class="hover:text-zinc-700 dark:hover:text-zinc-200 transition">Import</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+        <button id="shortcutsBtn" type="button" title="Keyboard shortcuts" class="hover:text-zinc-700 dark:hover:text-zinc-200 transition flex items-center gap-1">
+          <i data-lucide="keyboard" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN EDITOR CANVAS -->
+    <main id="editorPane" class="flex-1 flex flex-col bg-white dark:bg-zinc-950 h-full min-w-0">
+
+      <!-- Minimal Editor Top Bar -->
+      <header class="px-4 h-12 border-b border-zinc-100 dark:border-zinc-900 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="toggleSidebarBtn" type="button" title="Toggle sidebar (Ctrl/⌘ + \)" class="p-1.5 -ml-1 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition">
+            <i data-lucide="panel-left" class="w-4 h-4"></i>
+          </button>
+
+          <select id="noteFolderSelect" aria-label="Note folder" class="py-1 px-1.5 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 bg-transparent rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-900 outline-none cursor-pointer"></select>
+        </div>
+
+        <div id="editorHeaderActions" class="flex items-center gap-1">
+          <!-- Quiet Mode Switcher -->
+          <div class="inline-flex items-center rounded-lg bg-zinc-100/90 dark:bg-zinc-900 p-0.5 text-[11px] font-medium mr-1">
+            <button type="button" data-mode="edit" class="mode-btn px-2 py-1 rounded-md transition">Write</button>
+            <button type="button" data-mode="split" class="mode-btn hidden sm:inline-block px-2 py-1 rounded-md transition">Split</button>
+            <button type="button" data-mode="preview" class="mode-btn px-2 py-1 rounded-md transition">Read</button>
+          </div>
+
+          <button id="pinNoteBtn" type="button" title="Pin note" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition">
+            <i data-lucide="pin" class="w-4 h-4"></i>
+          </button>
+          <button id="favNoteBtn" type="button" title="Favorite note" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition">
+            <i data-lucide="star" class="w-4 h-4"></i>
+          </button>
+
+          <!-- More Menu (Color, Copy, Export, Duplicate, Archive, Trash) -->
+          <div class="relative">
+            <button id="moreActionsBtn" type="button" title="More actions" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition">
+              <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+            </button>
+            <div id="moreActionsMenu" class="hidden absolute right-0 mt-1.5 w-48 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-lg py-1.5 z-40 text-xs">
+              <div class="px-3 py-1.5 flex items-center justify-between">
+                <span class="text-zinc-400">Dot color</span>
+                <div id="colorPalette" class="flex items-center gap-1.5">
+                  <button type="button" data-color="default" title="None" class="w-4 h-4 rounded-full bg-zinc-200 dark:bg-zinc-700 border border-zinc-300 dark:border-zinc-600 hover:scale-110 transition"></button>
+                  <button type="button" data-color="amber" title="Amber" class="w-4 h-4 rounded-full bg-amber-400 hover:scale-110 transition"></button>
+                  <button type="button" data-color="sage" title="Sage" class="w-4 h-4 rounded-full bg-emerald-400 hover:scale-110 transition"></button>
+                  <button type="button" data-color="sky" title="Sky" class="w-4 h-4 rounded-full bg-sky-400 hover:scale-110 transition"></button>
+                  <button type="button" data-color="rose" title="Rose" class="w-4 h-4 rounded-full bg-rose-400 hover:scale-110 transition"></button>
+                  <button type="button" data-color="violet" title="Violet" class="w-4 h-4 rounded-full bg-violet-400 hover:scale-110 transition"></button>
+                </div>
+              </div>
+              <div class="my-1 border-t border-zinc-100 dark:border-zinc-800"></div>
+              <button id="copyNoteBtn" type="button" class="w-full text-left px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 text-zinc-700 dark:text-zinc-200">
+                <i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-400"></i> Copy Markdown
+              </button>
+              <button id="exportMdBtn" type="button" class="w-full text-left px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 text-zinc-700 dark:text-zinc-200">
+                <i data-lucide="file-down" class="w-3.5 h-3.5 text-zinc-400"></i> Download .md
+              </button>
+              <button id="duplicateNoteBtn" type="button" class="w-full text-left px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 text-zinc-700 dark:text-zinc-200">
+                <i data-lucide="files" class="w-3.5 h-3.5 text-zinc-400"></i> Duplicate
+              </button>
+              <button id="archiveNoteBtn" type="button" class="w-full text-left px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 text-zinc-700 dark:text-zinc-200">
+                <i data-lucide="archive" class="w-3.5 h-3.5 text-zinc-400"></i> <span id="archiveBtnLabel">Archive</span>
+              </button>
+              <div class="my-1 border-t border-zinc-100 dark:border-zinc-800"></div>
+              <button id="trashNoteBtn" type="button" class="w-full text-left px-3 py-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Move to Trash
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Empty State -->
+      <div id="emptyEditorState" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center">
+        <p class="text-sm text-zinc-400 dark:text-zinc-500">No note selected</p>
+        <button id="emptyNewNoteBtn" type="button" class="mt-3 px-3.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium hover:opacity-90 transition">
+          New Note
+        </button>
+      </div>
+
+      <!-- Active Editor -->
+      <div id="activeEditor" class="flex-1 flex flex-col min-h-0 min-w-0">
+
+        <!-- Trash Banner -->
+        <div id="trashBanner" class="hidden px-4 py-2 bg-zinc-100 dark:bg-zinc-900 border-b border-zinc-200/70 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs">
+          <span class="text-zinc-600 dark:text-zinc-400">This note is in Trash.</span>
+          <div class="flex items-center gap-2">
+            <button id="restoreNoteBtn" type="button" class="px-2.5 py-1 rounded-md bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 font-medium transition">Restore</button>
+            <button id="deleteForeverBtn" type="button" class="px-2.5 py-1 rounded-md text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-medium transition">Delete Forever</button>
+          </div>
+        </div>
+
+        <!-- Centered Writing / Reading Area -->
+        <div id="workspaceContainer" class="flex-1 flex min-h-0 overflow-hidden">
+          <!-- Write Column -->
+          <div id="editColumn" class="flex-1 flex flex-col min-w-0 h-full overflow-y-auto">
+            <div id="editInner" class="w-full max-w-2xl mx-auto px-6 sm:px-10 pt-8 pb-6 flex-1 flex flex-col">
+              <input id="noteTitleInput" type="text" placeholder="Untitled" class="w-full text-2xl sm:text-3xl font-semibold tracking-tight bg-transparent border-0 outline-none placeholder:text-zinc-300 dark:placeholder:text-zinc-700 mb-2" />
+
+              <!-- Subtle Inline Tags -->
+              <div class="flex items-center flex-wrap gap-1.5 mb-5">
+                <div id="noteTagsContainer" class="flex items-center flex-wrap gap-1.5"></div>
+                <input id="tagInput" type="text" placeholder="+ tag" class="text-xs bg-transparent outline-none py-0.5 w-20 focus:w-28 transition-all placeholder:text-zinc-300 dark:placeholder:text-zinc-600 text-zinc-500 dark:text-zinc-400" />
+              </div>
+
+              <!-- Quiet Formatting Bar -->
+              <div id="formattingToolbar" class="flex items-center gap-0.5 pb-3 mb-3 border-b border-zinc-100 dark:border-zinc-900 overflow-x-auto text-zinc-400">
+                <button type="button" data-fmt="h2" title="Heading" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="heading-2" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-fmt="bold" title="Bold (Ctrl+B)" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="bold" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-fmt="italic" title="Italic (Ctrl+I)" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="italic" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-fmt="strike" title="Strikethrough" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="strikethrough" class="w-3.5 h-3.5"></i></button>
+                <span class="w-px h-3.5 bg-zinc-200 dark:bg-zinc-800 mx-1 shrink-0"></span>
+                <button type="button" data-fmt="ul" title="Bullet list" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="list" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-fmt="ol" title="Numbered list" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="list-ordered" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-fmt="task" title="Checklist item" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="check-square" class="w-3.5 h-3.5"></i></button>
+                <span class="w-px h-3.5 bg-zinc-200 dark:bg-zinc-800 mx-1 shrink-0"></span>
+                <button type="button" data-fmt="quote" title="Quote" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="quote" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-fmt="code" title="Inline code" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="code" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-fmt="codeblock" title="Code block" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="file-code" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-fmt="hr" title="Divider" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-fmt="timestamp" title="Insert timestamp" class="p-1.5 rounded-md hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition shrink-0"><i data-lucide="clock" class="w-3.5 h-3.5"></i></button>
+              </div>
+
+              <textarea id="noteContentInput" placeholder="Start writing..." class="flex-1 w-full min-h-[320px] bg-transparent resize-none outline-none text-[15px] leading-relaxed text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-300 dark:placeholder:text-zinc-700"></textarea>
+            </div>
+          </div>
+
+          <!-- Read / Preview Column -->
+          <div id="previewColumn" class="hidden flex-1 overflow-y-auto border-l border-zinc-100 dark:border-zinc-900">
+            <div class="w-full max-w-2xl mx-auto px-6 sm:px-10 pt-8 pb-10">
+              <h1 id="previewTitleHeading" class="text-2xl sm:text-3xl font-semibold tracking-tight mb-4"></h1>
+              <div id="markdownPreview" class="md-preview text-[15px] text-zinc-800 dark:text-zinc-200"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Minimal Status Line -->
+        <footer class="px-5 py-2 border-t border-zinc-100 dark:border-zinc-900 flex items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500 shrink-0">
+          <div class="flex items-center gap-3">
+            <span id="saveStatus">Saved</span>
+            <span id="wordCountStat">0 words</span>
+            <span id="taskProgressStat" class="hidden"></span>
+          </div>
+          <span id="timestampStat"></span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: NEW FOLDER -->
+  <div id="folderModal" class="hidden fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl w-full max-w-xs p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold">New Folder</h3>
+        <button id="closeFolderModalBtn" type="button" class="p-1 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="folderForm" class="space-y-3.5">
+        <input id="folderNameInput" type="text" required maxlength="32" placeholder="Folder name" class="w-full px-3 py-2 text-sm rounded-lg bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 focus:border-zinc-500 outline-none" />
+        <div class="flex justify-end gap-2">
+          <button id="cancelFolderBtn" type="button" class="px-3 py-1.5 text-xs rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">Cancel</button>
+          <button type="submit" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMATION -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl w-full max-w-xs p-5 space-y-4">
+      <div>
+        <h3 id="confirmTitle" class="text-sm font-semibold">Are you sure?</h3>
+        <p id="confirmMessage" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">This action cannot be undone.</p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-3 py-1.5 text-xs rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KEYBOARD SHORTCUTS -->
+  <div id="shortcutsModal" class="hidden fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold">Shortcuts</h3>
+        <button id="closeShortcutsBtn" type="button" class="p-1 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-1.5 text-xs">
+        <div class="flex items-center justify-between py-1.5 border-b border-zinc-100 dark:border-zinc-800"><span class="text-zinc-600 dark:text-zinc-400">New note</span><kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800">Alt + N</kbd></div>
+        <div class="flex items-center justify-between py-1.5 border-b border-zinc-100 dark:border-zinc-800"><span class="text-zinc-600 dark:text-zinc-400">Search</span><kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800">Ctrl / ⌘ + K</kbd></div>
+        <div class="flex items-center justify-between py-1.5 border-b border-zinc-100 dark:border-zinc-800"><span class="text-zinc-600 dark:text-zinc-400">Focus mode (toggle sidebar)</span><kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800">Ctrl / ⌘ + \</kbd></div>
+        <div class="flex items-center justify-between py-1.5 border-b border-zinc-100 dark:border-zinc-800"><span class="text-zinc-600 dark:text-zinc-400">Toggle Read / Write</span><kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800">Ctrl / ⌘ + E</kbd></div>
+        <div class="flex items-center justify-between py-1.5 border-b border-zinc-100 dark:border-zinc-800"><span class="text-zinc-600 dark:text-zinc-400">Bold / Italic</span><kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800">Ctrl / ⌘ + B / I</kbd></div>
+        <div class="flex items-center justify-between py-1.5"><span class="text-zinc-600 dark:text-zinc-400">Shortcuts</span><kbd class="px-1.5 py-0.5 font-mono rounded bg-zinc-100 dark:bg-zinc-800">Ctrl / ⌘ + /</kbd></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-1.5 pointer-events-none"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
